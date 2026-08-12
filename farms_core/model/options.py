@@ -836,6 +836,16 @@ class WaterOptions(Options):
         self.viscosity: float = kwargs.pop('viscosity')
         self.density: float = kwargs.pop('density')
         self.maps: list = kwargs.pop('maps')
+        for _cob_key in (
+            'cob',
+            'cob_method',
+            'cob_interp_steps',
+            'cob_sphere_n_lat', 'cob_sphere_n_lon',
+            'cob_cylinder_n_seg',
+            'cob_capsule_n_lat', 'cob_capsule_n_lon',
+        ):
+            if _cob_key in kwargs:
+                setattr(self, _cob_key, kwargs.pop(_cob_key))
         if kwargs.pop('strict', True) and kwargs:
             raise Exception(f'Unknown kwargs: {kwargs}')
 
