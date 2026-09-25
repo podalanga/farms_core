@@ -221,21 +221,37 @@ class LinkOptions(Options):
                     name="density",
                     class_type=float,
                     description=(
-                        "Volumetric mass density, used for fluid interaction."
+                        "The link volumetric mass density, used for computing"
+                        " buoyancy forces (in [kg/m^3])."
                     ),
                 ),
                 ChildDoc(
                     name="drag_coefficients",
                     class_type="list[list[float]]",
                     description=(
-                        "A list of values describing the drag coefficients"
-                        " [[Vx, Vy, Vz], [Wx, Wy, Wz]]."
+                        "List of drag coefficients for each link, written as"
+                        " [[Dvx, Dvy, Dvz], [Dwx, Dwy, Dwz]]. The first three"
+                        " coefficients are for linear velocity and the last"
+                        " three are for angular velocity."
                     ),
                 ),
                 ChildDoc(
                     name="fluid_interaction",
                     class_type=bool,
-                    description="Wether to apply fluid computation",
+                    description=(
+                        "Whether fluid forces should be computed and applied."
+                    ),
+                ),
+                ChildDoc(
+                    name="buoyancy_center",
+                    class_type="list[float]",
+                    description=(
+                        "Offset of the center of buoyancy from the link "
+                        "origin in the URDF frame [x, y, z]. Used to apply "
+                        "fluid forces at the correct location for links with "
+                        "non-uniform density distribution. Defaults to "
+                        "[0, 0, 0] (link origin)."
+                    ),
                 ),
                 ChildDoc(
                     name="extras",
@@ -250,11 +266,15 @@ class LinkOptions(Options):
         self.name: str = kwargs.pop('name')
         self.collisions: bool = kwargs.pop('collisions')
         self.friction: list[float] = kwargs.pop('friction')
-        self.fluid_interaction = kwargs.pop('fluid_interaction', False)
-        self.density = kwargs.pop('density', 1000)
-        self.drag_coefficients = kwargs.pop(
+        self.fluid_interaction: bool = kwargs.pop('fluid_interaction', False)
+        self.density: float = kwargs.pop('density', 1000)
+        self.drag_coefficients: list[list[float]] = kwargs.pop(
             'drag_coefficients',
             [0, 0, 0, 0, 0, 0],
+        )
+        self.buoyancy_center: list[float] = kwargs.pop(
+            'buoyancy_center',
+            [0.0, 0.0, 0.0],
         )
         self.sites: list[SiteOptions] = kwargs.pop('sites', [])
         self.solref = kwargs.pop('solref', None)
@@ -617,6 +637,16 @@ class SensorsOptions(Options):
                     class_type="list[str]",
                     description="List of visuals to track.",
                 ),
+                ChildDoc(
+                    name="rays",
+                    class_type="list[str] | list[RaySensorOptions]",
+                    class_link=RaySensorOptions,
+                    description=(
+                        "List of ray casting sensors to track. Can be a list"
+                        " of link names (simple) or a list of RaySensorOptions"
+                        " (with custom position and orientation)."
+                    ),
+                ),
             ],
         )
 
@@ -629,6 +659,7 @@ class SensorsOptions(Options):
         self.muscles: list[str] = kwargs.pop('muscles')
         self.adhesions: list[str] = kwargs.pop('adhesions', [])
         self.visuals: list[str] = kwargs.pop('visuals', [])
+        self.rays: list[str] | list[RaySensorOptions] = kwargs.pop('rays', [])
         if kwargs.pop('strict', True) and kwargs:
             raise Exception(f'Unknown kwargs: {kwargs}')
 
@@ -643,6 +674,10 @@ class SensorsOptions(Options):
         options['muscles'] = kwargs.pop('sens_muscles', [])
         options['adhesions'] = kwargs.pop('sens_adhesions', [])
         options['visuals'] = kwargs.pop('sens_visuals', [])
+        rays = kwargs.pop('sens_rays', [])
+        if rays and isinstance(rays[0], dict):
+            rays = [RaySensorOptions(**ray) for ray in rays]
+        options['rays'] = rays
         return options
 
     @classmethod
@@ -935,6 +970,47 @@ class SiteOptions(Options):
         else:
             assert len(rgba) == 4
             self.rgba = rgba
+
+
+class RaySensorOptions(Options):
+    """Ray sensor options
+
+    Options for a ray casting sensor that measures distance to obstacles
+    (e.g. walls). The ray is cast from the specified link's frame, along the
+    site's local z-axis (as per MuJoCo's rangefinder convention).
+
+    Parameters
+    ----------
+    name : str
+        Unique name for this ray sensor.
+    link_name : str
+        Name of the link to attach the ray sensor to.
+    pos : list[float]
+        Position offset of the ray origin within the link frame [x, y, z].
+    quat : list[float]
+        Orientation quaternion [w, x, y, z] of the ray site. The ray is
+        cast along the local z-axis of the site, so rotate the quaternion
+        accordingly to point the ray in the desired direction.
+    cutoff : float or None
+        Maximum distance beyond which the ray is considered to have missed.
+        If None, MuJoCo's default is used (unlimited, returns -1 on miss).
+
+    """
+
+    def __init__(
+            self,
+            name: str,
+            link_name: str,
+            pos: list[float] | None = None,
+            quat: list[float] | None = None,
+            cutoff: float | None = None,
+    ):
+        super().__init__()
+        self.name = name
+        self.link_name = link_name
+        self.pos = pos if pos is not None else [0.0, 0.0, 0.0]
+        self.quat = quat if quat is not None else [1.0, 0.0, 0.0, 0.0]
+        self.cutoff = cutoff
 
 
 # TRANSMISSION OPTIONS
