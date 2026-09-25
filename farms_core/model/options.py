@@ -810,6 +810,25 @@ class AnimatOptions(ModelOptions):
 class WaterOptions(Options):
     """Water options"""
 
+    FLUID_KEYS = (
+        'cob',
+        'cob_method',
+        'cob_geom_group',
+        'cob_overlap',
+        'cob_lut_resolution',
+        'drag_implicit',
+        'fluid_model',
+        'ellipsoid_fit',
+        'ellipsoid_coefficients',
+        'added_mass',
+    )
+    DEPRECATED_FLUID_KEYS = (
+        'cob_interp_steps',
+        'cob_sphere_n_lat', 'cob_sphere_n_lon',
+        'cob_cylinder_n_seg',
+        'cob_capsule_n_lat', 'cob_capsule_n_lon',
+    )
+
     @classmethod
     def doc(cls):
         """Doc"""
@@ -871,16 +890,11 @@ class WaterOptions(Options):
         self.viscosity: float = kwargs.pop('viscosity')
         self.density: float = kwargs.pop('density')
         self.maps: list = kwargs.pop('maps')
-        for _cob_key in (
-            'cob',
-            'cob_method',
-            'cob_interp_steps',
-            'cob_sphere_n_lat', 'cob_sphere_n_lon',
-            'cob_cylinder_n_seg',
-            'cob_capsule_n_lat', 'cob_capsule_n_lon',
-        ):
-            if _cob_key in kwargs:
-                setattr(self, _cob_key, kwargs.pop(_cob_key))
+        # Optional fluid model settings, interpreted by the physics engine
+        # (see farms_mujoco.swimming.fluid_options)
+        for key in self.FLUID_KEYS + self.DEPRECATED_FLUID_KEYS:
+            if key in kwargs:
+                setattr(self, key, kwargs.pop(key))
         if kwargs.pop('strict', True) and kwargs:
             raise Exception(f'Unknown kwargs: {kwargs}')
 
