@@ -820,6 +820,7 @@ class WaterOptions(Options):
         'fluid_model',
         'ellipsoid_fit',
         'ellipsoid_coefficients',
+        'dynamic_viscosity',
         'added_mass',
     )
     DEPRECATED_FLUID_KEYS = (
