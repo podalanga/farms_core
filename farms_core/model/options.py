@@ -406,7 +406,7 @@ class SpawnOptions(Options):
                     description="Spawn pose ([X, Y, Z, Rx, Ry, Rz]).",
                 ),
                 ChildDoc(
-                    name="pose",
+                    name="velocity",
                     class_type="list[float]",
                     description="Spawn velocity ([Vx, Vy, Vz, Wx, Wy, Wz]).",
                 ),
@@ -878,6 +878,87 @@ class WaterOptions(Options):
                     class_type="list[str]",
                     description="Provides water maps from images.",
                 ),
+                ChildDoc(
+                    name="cob_method",
+                    class_type=str,
+                    description=(
+                        "Optional. Centre of buoyancy method: exact (default),"
+                        " lut (per-link lookup tables) or ramp (legacy)."
+                    ),
+                ),
+                ChildDoc(
+                    name="cob_geom_group",
+                    class_type=int,
+                    description=(
+                        "Optional. Geom group giving the buoyant volume:"
+                        " 2 (collision geoms, default) or 1 (visual meshes)."
+                    ),
+                ),
+                ChildDoc(
+                    name="cob_overlap",
+                    class_type=str,
+                    description=(
+                        "Optional. ignore (default) or scale: rescale"
+                        " overlapping geoms of a link to their union volume."
+                    ),
+                ),
+                ChildDoc(
+                    name="cob_lut_resolution",
+                    class_type="list[int]",
+                    description=(
+                        "Optional. Lookup table resolution [directions per"
+                        " side, depths], default [32, 64]."
+                    ),
+                ),
+                ChildDoc(
+                    name="drag_implicit",
+                    class_type=bool,
+                    description=(
+                        "Optional. Semi-implicit quadratic drag for the"
+                        " legacy drag model (default false)."
+                    ),
+                ),
+                ChildDoc(
+                    name="fluid_model",
+                    class_type=str,
+                    description=(
+                        "Optional. legacy (per-link drag coefficients,"
+                        " default) or ellipsoid (ellipsoid drag and added"
+                        " mass)."
+                    ),
+                ),
+                ChildDoc(
+                    name="ellipsoid_fit",
+                    class_type=str,
+                    description=(
+                        "Optional. Ellipsoid of each link: mvee (minimum"
+                        " volume enclosing, default) or inertia."
+                    ),
+                ),
+                ChildDoc(
+                    name="ellipsoid_coefficients",
+                    class_type="list[float]",
+                    description=(
+                        "Optional. Ellipsoid drag coefficients [form,"
+                        " viscous, rotational], default [1.0, 1.0, 2.5]."
+                    ),
+                ),
+                ChildDoc(
+                    name="dynamic_viscosity",
+                    class_type=float,
+                    description=(
+                        "Optional. Dynamic viscosity [Pa.s] of the ellipsoid"
+                        " viscous drag, default 1e-3."
+                    ),
+                ),
+                ChildDoc(
+                    name="added_mass",
+                    class_type=str,
+                    description=(
+                        "Optional. Ellipsoid added mass: off (default),"
+                        " implicit (augmented body inertia) or explicit."
+                    ),
+                ),
             ],
         )
 
@@ -953,7 +1034,7 @@ class SiteOptions(Options):
         The name identifier for the object.
     shape : str [sphere, capsule, ellipsoid, cylinder, box], “sphere”
         The geometric shape type of the object.
-    size: list[float] [0.005 0.005 0.005]
+    size : list[float], default `[0.005, 0.005, 0.005]`
         Sizes of the geometric shape representing the site.
     pos : list[float]
         The 3D position coordinates [x, y, z] of the object.
