@@ -2214,20 +2214,18 @@ class Axis(Options):
                 else -1
             )
         dynamics = None
-        if data.find('dynamics') is not None:
-            dynamics = [0]*4
-            dynamics[0] = (
-                float(data.find('damping').text)
-                if data.find('damping') is not None
+        dynamics_xml = data.find('dynamics')
+        if dynamics_xml is not None:
+            # [damping, friction, spring_reference, spring_stiffness]
+            dynamics = [
+                float(dynamics_xml.find(name).text)
+                if dynamics_xml.find(name) is not None
                 else 0.0
-            ),
-            dynamics[1] = (
-                float(data.find('friction').text)
-                if data.find('friction') is not None
-                else 0.0
-            ),
-            dynamics[2] = float(data.find('spring_reference').text)
-            dynamics[3] = float(data.find('spring_stiffness').text)
+                for name in (
+                    'damping', 'friction',
+                    'spring_reference', 'spring_stiffness',
+                )
+            ]
         axis_data = {
             'initial_position': initial_position,
             'xyz': xyz,
